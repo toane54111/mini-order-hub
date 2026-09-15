@@ -1,7 +1,7 @@
 package com.demo.order;
 
 /**
- * Coordinates order intake, inventory reservation, pricing, and notifications.
+ * Coordinates order validation, inventory reservation, pricing, and dispatch.
  */
 public class OrderService {
 
@@ -28,14 +28,18 @@ public class OrderService {
         if (order == null || order.getItems().isEmpty()) {
             return "REJECTED_EMPTY";
         }
+        double subtotal = order.subtotal();
+        if (subtotal <= 0.0) {
+            return "REJECTED_INVALID_AMOUNT";
+        }
         if (!inventoryService.reserveForOrder(order)) {
+            notificationDispatcher.dispatch(order, "OUT_OF_STOCK", subtotal);
             return "REJECTED_OUT_OF_STOCK";
         }
-        double subtotal = order.subtotal();
         double adjusted = subtotal + pricingPolicy.computeAdjustment(order, subtotal);
-        double total = adjusted
-                + shippingCalculator.calculateFee(order, adjusted)
-                + taxCalculator.calculateTax(order, adjusted);
+        double shipping = shippingCalculator.calculateFee(order, adjusted);
+        double tax = taxCalculator.calculateTax(order, adjusted);
+        double total = adjusted + shipping + tax;
         notificationDispatcher.dispatch(order, "CONFIRMED", total);
         return "CONFIRMED";
     }
