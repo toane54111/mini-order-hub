@@ -5,24 +5,36 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Records outbound order status notifications for downstream delivery.
+ * Formats and records outbound order lifecycle notifications across channels.
  */
 public class NotificationDispatcher {
 
     private final List<String> sentMessages = new ArrayList<>();
 
     public String dispatch(Order order, String status, double finalAmount) {
-        String message = formatMessage(order, status, finalAmount);
+        String channel = selectChannel(order);
+        String message = formatMessage(order, status, channel, finalAmount);
         sentMessages.add(message);
         return message;
     }
 
-    public String formatMessage(Order order, String status, double finalAmount) {
+    public String selectChannel(Order order) {
+        if (order.getCustomerTier() == CustomerTier.PLATINUM) {
+            return "PRIORITY_SMS";
+        }
+        if (order.isExpedited()) {
+            return "PUSH";
+        }
+        return "EMAIL";
+    }
+
+    public String formatMessage(Order order, String status, String channel, double finalAmount) {
         String prefix = order.isExpedited() ? "[EXPRESS] " : "[STANDARD] ";
-        return prefix + "Order " + order.getOrderId()
-                + " for " + order.getCustomerId()
-                + " -> " + status
-                + " (total=" + String.format("%.2f", finalAmount) + ")";
+        return "[" + channel + "] " + prefix
+                + "Order " + order.getOrderId()
+                + " (" + order.getCustomerId() + ")"
+                + " status=" + status
+                + " total=" + String.format("%.2f", finalAmount);
     }
 
     public List<String> getSentMessages() {

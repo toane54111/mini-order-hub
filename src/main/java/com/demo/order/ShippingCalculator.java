@@ -1,22 +1,38 @@
 package com.demo.order;
 
 /**
- * Calculates domestic and standard shipping charges for orders.
+ * Calculates domestic, regional, fragile, and express shipping charges.
  */
 public class ShippingCalculator {
 
     private static final double BASE_DOMESTIC_FEE = 8.50;
+    private static final double BASE_INTERNATIONAL_FEE = 22.00;
     private static final double PER_UNIT_HANDLING = 1.25;
+    private static final double FRAGILE_SURCHARGE = 6.50;
 
     public double calculateFee(Order order, double netSubtotal) {
-        if (order.getCustomerTier().qualifiesForFreeShipping(netSubtotal)) {
+        boolean freeEligible = order.getCustomerTier().qualifiesForFreeShipping(netSubtotal);
+        if (freeEligible && !order.isExpedited()) {
             return 0.0;
         }
-        double fee = BASE_DOMESTIC_FEE + (order.totalUnits() * PER_UNIT_HANDLING);
+        double fee = isDomestic(order.getCountryCode()) ? BASE_DOMESTIC_FEE : BASE_INTERNATIONAL_FEE;
+        fee += order.totalUnits() * PER_UNIT_HANDLING;
         if (order.isExpedited()) {
-            fee += 14.00;
+            fee += 15.00;
+        }
+        if (containsFragileItem(order)) {
+            fee += FRAGILE_SURCHARGE;
         }
         return roundCurrency(fee);
+    }
+
+    public boolean containsFragileItem(Order order) {
+        for (OrderItem item : order.getItems()) {
+            if (item.isFragile()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean isDomestic(String countryCode) {
