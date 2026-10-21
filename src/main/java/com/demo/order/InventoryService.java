@@ -1,16 +1,19 @@
 package com.demo.order;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Tracks primary and backup warehouse stock with reservation tracking.
+ * Tracks primary and backup warehouse stock with backorder fallback support.
  */
 public class InventoryService {
 
     private final Map<String, Integer> primaryStock = new HashMap<>();
     private final Map<String, Integer> backupStock = new HashMap<>();
     private final Map<String, Integer> reservedByOrder = new HashMap<>();
+    private final Set<String> backorderEligibleSkus = new HashSet<>();
 
     public void addStock(String sku, int units) {
         primaryStock.merge(sku, Math.max(0, units), Integer::sum);
@@ -18,6 +21,10 @@ public class InventoryService {
 
     public void addBackupStock(String sku, int units) {
         backupStock.merge(sku, Math.max(0, units), Integer::sum);
+    }
+
+    public void allowBackorder(String sku) {
+        backorderEligibleSkus.add(sku);
     }
 
     public int availableUnits(String sku) {
@@ -29,7 +36,8 @@ public class InventoryService {
             return false;
         }
         for (OrderItem item : order.getItems()) {
-            if (availableUnits(item.getSku()) < item.getQuantity()) {
+            boolean enough = availableUnits(item.getSku()) >= item.getQuantity();
+            if (!enough && !backorderEligibleSkus.contains(item.getSku())) {
                 return false;
             }
         }
@@ -47,7 +55,8 @@ public class InventoryService {
         primaryStock.merge(sku, -fromPrimary, Integer::sum);
         int remaining = quantity - fromPrimary;
         if (remaining > 0) {
-            backupStock.merge(sku, -remaining, Integer::sum);
+            int fromBackup = Math.min(backupStock.getOrDefault(sku, 0), remaining);
+            backupStock.merge(sku, -fromBackup, Integer::sum);
         }
     }
 }

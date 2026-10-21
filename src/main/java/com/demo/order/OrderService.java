@@ -1,7 +1,7 @@
 package com.demo.order;
 
 /**
- * Coordinates order validation, inventory reservation, pricing, and dispatch.
+ * Coordinates order validation, backorder-aware inventory reservation, and billing.
  */
 public class OrderService {
 
@@ -36,11 +36,12 @@ public class OrderService {
             notificationDispatcher.dispatch(order, "OUT_OF_STOCK", subtotal);
             return "REJECTED_OUT_OF_STOCK";
         }
-        double adjusted = subtotal + pricingPolicy.computeAdjustment(order, subtotal);
+        double adjusted = Math.max(0.0, subtotal + pricingPolicy.computeAdjustment(order, subtotal));
         double shipping = shippingCalculator.calculateFee(order, adjusted);
         double tax = taxCalculator.calculateTax(order, adjusted);
         double total = adjusted + shipping + tax;
-        notificationDispatcher.dispatch(order, "CONFIRMED", total);
-        return "CONFIRMED";
+        String status = order.isExpedited() ? "CONFIRMED_EXPRESS" : "CONFIRMED";
+        notificationDispatcher.dispatch(order, status, total);
+        return status;
     }
 }
