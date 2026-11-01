@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Tracks primary and backup warehouse stock with backorder fallback support.
+ * Manages warehouse stock allocation, priority routing, and reservation locks.
  */
 public class InventoryService {
 
@@ -14,6 +14,7 @@ public class InventoryService {
     private final Map<String, Integer> backupStock = new HashMap<>();
     private final Map<String, Integer> reservedByOrder = new HashMap<>();
     private final Set<String> backorderEligibleSkus = new HashSet<>();
+    private final Set<String> lockedSkus = new HashSet<>();
 
     public void addStock(String sku, int units) {
         primaryStock.merge(sku, Math.max(0, units), Integer::sum);
@@ -27,6 +28,14 @@ public class InventoryService {
         backorderEligibleSkus.add(sku);
     }
 
+    public void setSkuLocked(String sku, boolean locked) {
+        if (locked) {
+            lockedSkus.add(sku);
+        } else {
+            lockedSkus.remove(sku);
+        }
+    }
+
     public int availableUnits(String sku) {
         return primaryStock.getOrDefault(sku, 0) + backupStock.getOrDefault(sku, 0);
     }
@@ -36,6 +45,9 @@ public class InventoryService {
             return false;
         }
         for (OrderItem item : order.getItems()) {
+            if (lockedSkus.contains(item.getSku())) {
+                return false;
+            }
             boolean enough = availableUnits(item.getSku()) >= item.getQuantity();
             if (!enough && !backorderEligibleSkus.contains(item.getSku())) {
                 return false;
@@ -48,6 +60,15 @@ public class InventoryService {
         }
         reservedByOrder.put(order.getOrderId(), totalReserved);
         return true;
+    }
+
+    public String selectWarehouse(Order order) {
+        for (OrderItem item : order.getItems()) {
+            if (primaryStock.getOrDefault(item.getSku(), 0) < item.getQuantity()) {
+                return "BACKUP_HUB";
+            }
+        }
+        return "PRIMARY_HUB";
     }
 
     private void deductStock(String sku, int quantity) {

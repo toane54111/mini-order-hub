@@ -1,7 +1,7 @@
 package com.demo.order;
 
 /**
- * Coordinates order validation, backorder-aware inventory reservation, and billing.
+ * Coordinates order validation, warehouse routing, pricing policy, and dispatch.
  */
 public class OrderService {
 
@@ -32,6 +32,7 @@ public class OrderService {
         if (subtotal <= 0.0) {
             return "REJECTED_INVALID_AMOUNT";
         }
+        String hub = inventoryService.selectWarehouse(order);
         if (!inventoryService.reserveForOrder(order)) {
             notificationDispatcher.dispatch(order, "OUT_OF_STOCK", subtotal);
             return "REJECTED_OUT_OF_STOCK";
@@ -40,7 +41,7 @@ public class OrderService {
         double shipping = shippingCalculator.calculateFee(order, adjusted);
         double tax = taxCalculator.calculateTax(order, adjusted);
         double total = adjusted + shipping + tax;
-        String status = order.isExpedited() ? "CONFIRMED_EXPRESS" : "CONFIRMED";
+        String status = "BACKUP_HUB".equals(hub) ? "CONFIRMED_BACKUP" : "CONFIRMED";
         notificationDispatcher.dispatch(order, status, total);
         return status;
     }
