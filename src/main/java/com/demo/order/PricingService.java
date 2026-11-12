@@ -4,14 +4,14 @@ package com.demo.order;
  * Pricing engine implementing tier discounts, volume rebates, promo codes,
  * and loyalty caps.
  */
-public class LegacyPricingService implements OrderPolicy {
+public class PricingService implements OrderPolicy {
 
     private static final double MIN_ORDER_TOTAL = 5.0;
     private static final double MAX_DISCOUNT_RATIO = 0.30;
     private static final int BULK_UNIT_THRESHOLD = 10;
     private final boolean seasonalCampaign;
 
-    public LegacyPricingService(boolean seasonalCampaign) {
+    public PricingService(boolean seasonalCampaign) {
         this.seasonalCampaign = seasonalCampaign;
     }
 
