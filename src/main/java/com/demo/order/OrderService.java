@@ -1,7 +1,8 @@
 package com.demo.order;
 
 /**
- * Coordinates order validation, warehouse routing, pricing policy, and dispatch.
+ * Coordinates order validation, warehouse routing, cancellation compensation,
+ * pricing policy evaluation, and notifications.
  */
 public class OrderService {
 
@@ -44,5 +45,13 @@ public class OrderService {
         String status = "BACKUP_HUB".equals(hub) ? "CONFIRMED_BACKUP" : "CONFIRMED";
         notificationDispatcher.dispatch(order, status, total);
         return status;
+    }
+
+    public boolean cancelOrder(Order order) {
+        if (order == null || !inventoryService.releaseReservation(order)) {
+            return false;
+        }
+        notificationDispatcher.dispatch(order, "CANCELLED", 0.0);
+        return true;
     }
 }

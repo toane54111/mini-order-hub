@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Manages warehouse stock allocation, priority routing, and reservation locks.
+ * Manages warehouse stock allocation, priority routing, locks, and cancellation restock.
  */
 public class InventoryService {
 
@@ -59,6 +59,17 @@ public class InventoryService {
             totalReserved += item.getQuantity();
         }
         reservedByOrder.put(order.getOrderId(), totalReserved);
+        return true;
+    }
+
+    public boolean releaseReservation(Order order) {
+        if (order == null || !reservedByOrder.containsKey(order.getOrderId())) {
+            return false;
+        }
+        for (OrderItem item : order.getItems()) {
+            primaryStock.merge(item.getSku(), item.getQuantity(), Integer::sum);
+        }
+        reservedByOrder.remove(order.getOrderId());
         return true;
     }
 
