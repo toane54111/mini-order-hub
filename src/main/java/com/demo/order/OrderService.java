@@ -1,11 +1,12 @@
 package com.demo.order;
 
 /**
- * Coordinates order validation, warehouse routing, cancellation compensation,
- * pricing policy evaluation, and notifications.
+ * Coordinates order validation, policy checks, warehouse routing,
+ * cancellation compensation, and customer notifications.
  */
 public class OrderService {
 
+    private static final double MANUAL_REVIEW_LIMIT = 5000.0;
     private final InventoryService inventoryService;
     private final OrderPolicy pricingPolicy;
     private final ShippingCalculator shippingCalculator;
@@ -33,15 +34,22 @@ public class OrderService {
         if (subtotal <= 0.0) {
             return "REJECTED_INVALID_AMOUNT";
         }
+        if (subtotal > MANUAL_REVIEW_LIMIT && order.getCustomerTier() == CustomerTier.STANDARD) {
+            notificationDispatcher.dispatch(order, "HOLD_REVIEW", subtotal);
+            return "HOLD_MANUAL_REVIEW";
+        }
         String hub = inventoryService.selectWarehouse(order);
         if (!inventoryService.reserveForOrder(order)) {
             notificationDispatcher.dispatch(order, "OUT_OF_STOCK", subtotal);
             return "REJECTED_OUT_OF_STOCK";
         }
-        double adjusted = Math.max(0.0, subtotal + pricingPolicy.computeAdjustment(order, subtotal));
-        double shipping = shippingCalculator.calculateFee(order, adjusted);
-        double tax = taxCalculator.calculateTax(order, adjusted);
-        double total = adjusted + shipping + tax;
+        double adjustment = pricingPolicy.isApplicable(order)
+                ? pricingPolicy.computeAdjustment(order, subtotal)
+                : 0.0;
+        double adjusted = Math.max(0.0, subtotal + adjustment);
+        double total = adjusted
+                + shippingCalculator.calculateFee(order, adjusted)
+                + taxCalculator.calculateTax(order, adjusted);
         String status = "BACKUP_HUB".equals(hub) ? "CONFIRMED_BACKUP" : "CONFIRMED";
         notificationDispatcher.dispatch(order, status, total);
         return status;

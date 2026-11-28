@@ -2,12 +2,13 @@ package com.demo.order;
 
 /**
  * Pricing engine implementing tier discounts, volume rebates, promo codes,
- * and loyalty caps.
+ * expedited surcharge caps, and loyalty rewards.
  */
 public class PricingService implements OrderPolicy {
 
     private static final double MIN_ORDER_TOTAL = 5.0;
     private static final double MAX_DISCOUNT_RATIO = 0.30;
+    private static final double VIP_MAX_DISCOUNT_RATIO = 0.35;
     private static final int BULK_UNIT_THRESHOLD = 10;
     private final boolean seasonalCampaign;
 
@@ -17,7 +18,7 @@ public class PricingService implements OrderPolicy {
 
     @Override
     public String policyName() {
-        return "standard-pricing-v3";
+        return "pricing-service-v4";
     }
 
     @Override
@@ -40,7 +41,10 @@ public class PricingService implements OrderPolicy {
             discount += 20.0;
         }
         discount += order.getCustomerTier().seasonalLoyaltyBonus(baseAmount, seasonalCampaign);
-        double maxAllowed = baseAmount * MAX_DISCOUNT_RATIO;
+        double capRatio = order.getCustomerTier() == CustomerTier.PLATINUM
+                ? VIP_MAX_DISCOUNT_RATIO
+                : MAX_DISCOUNT_RATIO;
+        double maxAllowed = baseAmount * capRatio;
         return -roundCurrency(Math.min(discount, maxAllowed));
     }
 
@@ -52,6 +56,14 @@ public class PricingService implements OrderPolicy {
             return MIN_ORDER_TOTAL;
         }
         return roundCurrency(net);
+    }
+
+    public double effectiveDiscountPercent(Order order) {
+        double subtotal = order.subtotal();
+        if (subtotal <= 0.0) {
+            return 0.0;
+        }
+        return roundCurrency((Math.abs(computeAdjustment(order, subtotal)) / subtotal) * 100.0);
     }
 
     private double roundCurrency(double value) {
