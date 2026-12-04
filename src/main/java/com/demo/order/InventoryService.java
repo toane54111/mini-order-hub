@@ -6,10 +6,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Manages warehouse stock allocation, priority routing, locks, and cancellation restock.
+ * Manages warehouse stock allocation, SLA capacity guards, locks, and restock.
  */
 public class InventoryService {
 
+    private static final int MAX_BUNDLE_UNITS = 50;
     private final Map<String, Integer> primaryStock = new HashMap<>();
     private final Map<String, Integer> backupStock = new HashMap<>();
     private final Map<String, Integer> reservedByOrder = new HashMap<>();
@@ -60,6 +61,13 @@ public class InventoryService {
         }
         reservedByOrder.put(order.getOrderId(), totalReserved);
         return true;
+    }
+
+    public boolean supportsExpeditedBundle(Order order) {
+        if (!order.isExpedited()) {
+            return true;
+        }
+        return order.totalUnits() <= MAX_BUNDLE_UNITS && "PRIMARY_HUB".equals(selectWarehouse(order));
     }
 
     public boolean releaseReservation(Order order) {

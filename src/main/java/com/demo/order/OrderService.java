@@ -1,8 +1,8 @@
 package com.demo.order;
 
 /**
- * Coordinates order validation, policy checks, warehouse routing,
- * cancellation compensation, and customer notifications.
+ * Coordinates order validation, SLA capacity guards, policy pricing,
+ * warehouse routing, cancellation compensation, and notifications.
  */
 public class OrderService {
 
@@ -37,6 +37,10 @@ public class OrderService {
         if (subtotal > MANUAL_REVIEW_LIMIT && order.getCustomerTier() == CustomerTier.STANDARD) {
             notificationDispatcher.dispatch(order, "HOLD_REVIEW", subtotal);
             return "HOLD_MANUAL_REVIEW";
+        }
+        if (!inventoryService.supportsExpeditedBundle(order)) {
+            notificationDispatcher.dispatch(order, "SLA_DEFERRED", subtotal);
+            return "DEFERRED_EXPEDITED_CAPACITY";
         }
         String hub = inventoryService.selectWarehouse(order);
         if (!inventoryService.reserveForOrder(order)) {
