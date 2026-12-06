@@ -1,7 +1,7 @@
 package com.demo.order;
 
 /**
- * Calculates domestic, regional, fragile, express, and carrier-tier shipping charges.
+ * Calculates shipping charges with carrier selection and peak-season surcharge rules.
  */
 public class ShippingCalculator {
 
@@ -9,6 +9,12 @@ public class ShippingCalculator {
     private static final double BASE_INTERNATIONAL_FEE = 22.00;
     private static final double PER_UNIT_HANDLING = 1.25;
     private static final double FRAGILE_SURCHARGE = 6.50;
+    private static final double PEAK_SEASON_SURCHARGE = 4.00;
+    private boolean peakSeasonActive;
+
+    public void setPeakSeasonActive(boolean peakSeasonActive) {
+        this.peakSeasonActive = peakSeasonActive;
+    }
 
     public double calculateFee(Order order, double netSubtotal) {
         boolean freeEligible = order.getCustomerTier().qualifiesForFreeShipping(netSubtotal);
@@ -22,6 +28,9 @@ public class ShippingCalculator {
         }
         if (containsFragileItem(order)) {
             fee += FRAGILE_SURCHARGE;
+        }
+        if (peakSeasonActive && order.totalUnits() >= 5) {
+            fee += PEAK_SEASON_SURCHARGE;
         }
         return roundCurrency(fee);
     }

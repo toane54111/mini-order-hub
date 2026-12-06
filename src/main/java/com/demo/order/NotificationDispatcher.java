@@ -5,11 +5,16 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Formats and records outbound order lifecycle and carrier-tier notifications.
+ * Formats and records outbound order, carrier-tier, and peak-season delay notices.
  */
 public class NotificationDispatcher {
 
     private final List<String> sentMessages = new ArrayList<>();
+    private boolean peakSeasonBannerEnabled;
+
+    public void setPeakSeasonBannerEnabled(boolean enabled) {
+        this.peakSeasonBannerEnabled = enabled;
+    }
 
     public String dispatch(Order order, String status, double finalAmount) {
         String channel = selectChannel(order);
@@ -20,9 +25,10 @@ public class NotificationDispatcher {
 
     public String dispatchCarrierNotice(Order order, String carrierTier) {
         String channel = selectChannel(order);
+        String suffix = peakSeasonBannerEnabled ? " [PEAK_SLA_NOTICE]" : "";
         String message = "[" + channel + "] Order " + order.getOrderId()
                 + " assigned carrier=" + carrierTier
-                + " destination=" + order.getCountryCode();
+                + " destination=" + order.getCountryCode() + suffix;
         sentMessages.add(message);
         return message;
     }
@@ -39,11 +45,12 @@ public class NotificationDispatcher {
 
     public String formatMessage(Order order, String status, String channel, double finalAmount) {
         String prefix = order.isExpedited() ? "[EXPRESS] " : "[STANDARD] ";
+        String peakTag = peakSeasonBannerEnabled ? " (Peak delivery window)" : "";
         return "[" + channel + "] " + prefix
                 + "Order " + order.getOrderId()
                 + " (" + order.getCustomerId() + ")"
                 + " status=" + status
-                + " total=" + String.format("%.2f", finalAmount);
+                + " total=" + String.format("%.2f", finalAmount) + peakTag;
     }
 
     public List<String> getSentMessages() {
