@@ -3,8 +3,8 @@ package com.demo.order;
 import java.util.Set;
 
 /**
- * Evaluates transactional fraud risk score across amount, geographic mismatch,
- * payment channel, and account age signals.
+ * Evaluates transactional fraud risk score across amount, geography,
+ * payment channel, account tenure, and high-risk SKU category patterns.
  */
 public class FraudDetector {
 
@@ -47,6 +47,17 @@ public class FraudDetector {
             score += 20;
         } else if (order.getAccountAgeDays() < 30 && order.isExpedited()) {
             score += 10;
+        }
+        for (OrderItem item : order.getItems()) {
+            String cat = item.getCategory();
+            if ("GIFT_CARD".equalsIgnoreCase(cat) || "DIGITAL_VOUCHER".equalsIgnoreCase(cat)) {
+                score += 18;
+            } else if ("ELECTRONICS".equalsIgnoreCase(cat) && item.getUnitPrice() >= 800.0) {
+                score += 12;
+            }
+            if (item.getQuantity() >= 8 && item.isFragile()) {
+                score += 7;
+            }
         }
         return Math.min(100, score);
     }

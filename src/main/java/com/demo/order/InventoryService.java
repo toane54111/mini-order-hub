@@ -6,7 +6,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Manages warehouse stock allocation, SLA capacity guards, risk holds, and restock.
+ * Manages warehouse stock allocation, SLA capacity guards, risk holds,
+ * hold clearance, and cancellation restock.
  */
 public class InventoryService {
 
@@ -40,6 +41,10 @@ public class InventoryService {
 
     public void markOrderHeldForReview(String orderId) {
         heldForReviewOrders.add(orderId);
+    }
+
+    public boolean clearReviewHold(String orderId) {
+        return heldForReviewOrders.remove(orderId);
     }
 
     public boolean isOrderHeldForReview(String orderId) {

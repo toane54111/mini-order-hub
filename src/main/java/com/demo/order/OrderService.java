@@ -1,7 +1,7 @@
 package com.demo.order;
 
 /**
- * Coordinates order validation, fraud screening, SLA capacity guards,
+ * Coordinates order validation, fraud screening, hold release, SLA guards,
  * policy pricing, warehouse routing, and notifications.
  */
 public class OrderService {
@@ -72,6 +72,17 @@ public class OrderService {
         String status = "BACKUP_HUB".equals(hub) ? "CONFIRMED_BACKUP" : "CONFIRMED";
         notificationDispatcher.dispatch(order, status, total);
         return status;
+    }
+
+    public boolean approveHeldOrder(Order order) {
+        if (order == null || !inventoryService.clearReviewHold(order.getOrderId())) {
+            return false;
+        }
+        if (!inventoryService.reserveForOrder(order)) {
+            return false;
+        }
+        notificationDispatcher.dispatch(order, "APPROVED_AFTER_REVIEW", order.subtotal());
+        return true;
     }
 
     public boolean cancelOrder(Order order) {
