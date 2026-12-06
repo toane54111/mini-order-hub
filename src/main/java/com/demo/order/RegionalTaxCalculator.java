@@ -3,7 +3,7 @@ package com.demo.order;
 /**
  * Estimates applicable sales tax and high-value luxury duties by destination.
  */
-public class TaxCalculator {
+public class RegionalTaxCalculator {
 
     private static final double DEFAULT_RATE = 0.08;
     private static final double EU_VAT_RATE = 0.19;

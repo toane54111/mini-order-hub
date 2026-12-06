@@ -10,7 +10,7 @@ public class OrderService {
     private final InventoryService inventoryService;
     private final OrderPolicy pricingPolicy;
     private final ShippingCalculator shippingCalculator;
-    private final TaxCalculator taxCalculator;
+    private final RegionalTaxCalculator taxCalculator;
     private final NotificationDispatcher notificationDispatcher;
     private final FraudDetector fraudDetector;
 
@@ -18,7 +18,7 @@ public class OrderService {
             InventoryService inventoryService,
             OrderPolicy pricingPolicy,
             ShippingCalculator shippingCalculator,
-            TaxCalculator taxCalculator,
+            RegionalTaxCalculator taxCalculator,
             NotificationDispatcher notificationDispatcher) {
         this(inventoryService, pricingPolicy, shippingCalculator, taxCalculator,
                 notificationDispatcher, new FraudDetector());
@@ -28,7 +28,7 @@ public class OrderService {
             InventoryService inventoryService,
             OrderPolicy pricingPolicy,
             ShippingCalculator shippingCalculator,
-            TaxCalculator taxCalculator,
+            RegionalTaxCalculator taxCalculator,
             NotificationDispatcher notificationDispatcher,
             FraudDetector fraudDetector) {
         this.inventoryService = inventoryService;
