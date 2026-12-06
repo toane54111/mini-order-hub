@@ -3,8 +3,8 @@ package com.demo.order;
 import java.util.Set;
 
 /**
- * Evaluates transactional fraud risk score across amount, geography,
- * payment channel, account tenure, and high-risk SKU category patterns.
+ * Composite fraud risk engine evaluating order value, cross-border mismatch,
+ * payment channel, account age, SKU category patterns, and chargeback history.
  */
 public class FraudDetector {
 
@@ -59,7 +59,29 @@ public class FraudDetector {
                 score += 7;
             }
         }
+        if (order.getPreviousChargebacks() >= 2) {
+            score += 35;
+        } else if (order.getPreviousChargebacks() == 1 && order.getAccountAgeDays() < 90) {
+            score += 18;
+        }
+        if (order.getPromoCode() != null && !order.getPromoCode().isBlank() && order.getAccountAgeDays() < 3) {
+            score += 9;
+        }
+        if (order.getCustomerTier() == CustomerTier.PLATINUM && order.getPreviousChargebacks() == 0) {
+            score = Math.max(0, score - 12);
+        }
         return Math.min(100, score);
+    }
+
+    public String classifyVerdict(Order order) {
+        int score = assessRiskScore(order);
+        if (score >= 75) {
+            return "BLOCK";
+        }
+        if (score >= 55) {
+            return "MANUAL_REVIEW";
+        }
+        return "APPROVE";
     }
 
     public boolean requiresManualReview(Order order) {
