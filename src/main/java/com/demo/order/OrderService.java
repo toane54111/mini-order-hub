@@ -1,8 +1,8 @@
 package com.demo.order;
 
 /**
- * Coordinates order validation, SLA capacity guards, policy pricing,
- * warehouse routing, cancellation compensation, and notifications.
+ * Coordinates order validation, fraud screening, SLA capacity guards,
+ * policy pricing, warehouse routing, and notifications.
  */
 public class OrderService {
 
@@ -12,6 +12,7 @@ public class OrderService {
     private final ShippingCalculator shippingCalculator;
     private final TaxCalculator taxCalculator;
     private final NotificationDispatcher notificationDispatcher;
+    private final FraudDetector fraudDetector;
 
     public OrderService(
             InventoryService inventoryService,
@@ -19,11 +20,23 @@ public class OrderService {
             ShippingCalculator shippingCalculator,
             TaxCalculator taxCalculator,
             NotificationDispatcher notificationDispatcher) {
+        this(inventoryService, pricingPolicy, shippingCalculator, taxCalculator,
+                notificationDispatcher, new FraudDetector());
+    }
+
+    public OrderService(
+            InventoryService inventoryService,
+            OrderPolicy pricingPolicy,
+            ShippingCalculator shippingCalculator,
+            TaxCalculator taxCalculator,
+            NotificationDispatcher notificationDispatcher,
+            FraudDetector fraudDetector) {
         this.inventoryService = inventoryService;
         this.pricingPolicy = pricingPolicy;
         this.shippingCalculator = shippingCalculator;
         this.taxCalculator = taxCalculator;
         this.notificationDispatcher = notificationDispatcher;
+        this.fraudDetector = fraudDetector;
     }
 
     public String processOrder(Order order) {
@@ -34,7 +47,9 @@ public class OrderService {
         if (subtotal <= 0.0) {
             return "REJECTED_INVALID_AMOUNT";
         }
-        if (subtotal > MANUAL_REVIEW_LIMIT && order.getCustomerTier() == CustomerTier.STANDARD) {
+        if (fraudDetector.requiresManualReview(order)
+                || (subtotal > MANUAL_REVIEW_LIMIT && order.getCustomerTier() == CustomerTier.STANDARD)) {
+            inventoryService.markOrderHeldForReview(order.getOrderId());
             notificationDispatcher.dispatch(order, "HOLD_REVIEW", subtotal);
             return "HOLD_MANUAL_REVIEW";
         }

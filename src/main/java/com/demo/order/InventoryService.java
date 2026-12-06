@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Manages warehouse stock allocation, SLA capacity guards, locks, and restock.
+ * Manages warehouse stock allocation, SLA capacity guards, risk holds, and restock.
  */
 public class InventoryService {
 
@@ -16,6 +16,7 @@ public class InventoryService {
     private final Map<String, Integer> reservedByOrder = new HashMap<>();
     private final Set<String> backorderEligibleSkus = new HashSet<>();
     private final Set<String> lockedSkus = new HashSet<>();
+    private final Set<String> heldForReviewOrders = new HashSet<>();
 
     public void addStock(String sku, int units) {
         primaryStock.merge(sku, Math.max(0, units), Integer::sum);
@@ -35,6 +36,14 @@ public class InventoryService {
         } else {
             lockedSkus.remove(sku);
         }
+    }
+
+    public void markOrderHeldForReview(String orderId) {
+        heldForReviewOrders.add(orderId);
+    }
+
+    public boolean isOrderHeldForReview(String orderId) {
+        return heldForReviewOrders.contains(orderId);
     }
 
     public int availableUnits(String sku) {
@@ -78,6 +87,7 @@ public class InventoryService {
             primaryStock.merge(item.getSku(), item.getQuantity(), Integer::sum);
         }
         reservedByOrder.remove(order.getOrderId());
+        heldForReviewOrders.remove(order.getOrderId());
         return true;
     }
 
