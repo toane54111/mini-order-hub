@@ -2,7 +2,7 @@ package com.demo.order;
 
 /**
  * Pricing engine implementing tier discounts, volume rebates, promo codes,
- * expedited surcharge caps, and loyalty rewards.
+ * expedited surcharge caps, loyalty rewards, and audit breakdown formatting.
  */
 public class PricingService implements OrderPolicy {
 
@@ -18,7 +18,7 @@ public class PricingService implements OrderPolicy {
 
     @Override
     public String policyName() {
-        return "pricing-service-v4";
+        return "pricing-service-v5";
     }
 
     @Override
@@ -64,6 +64,13 @@ public class PricingService implements OrderPolicy {
             return 0.0;
         }
         return roundCurrency((Math.abs(computeAdjustment(order, subtotal)) / subtotal) * 100.0);
+    }
+
+    public String formatPricingSummary(Order order) {
+        double net = calculateNetTotal(order);
+        double pct = effectiveDiscountPercent(order);
+        return policyName() + "|net=" + String.format("%.2f", net)
+                + "|discountPct=" + String.format("%.1f", pct);
     }
 
     private double roundCurrency(double value) {
