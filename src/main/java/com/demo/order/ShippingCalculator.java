@@ -1,7 +1,7 @@
 package com.demo.order;
 
 /**
- * Calculates domestic, regional, fragile, and express shipping charges.
+ * Calculates domestic, regional, fragile, express, and carrier-tier shipping charges.
  */
 public class ShippingCalculator {
 
@@ -24,6 +24,16 @@ public class ShippingCalculator {
             fee += FRAGILE_SURCHARGE;
         }
         return roundCurrency(fee);
+    }
+
+    public String selectCarrierTier(Order order) {
+        if (order.isExpedited() && !isDomestic(order.getCountryCode())) {
+            return "AIR_EXPRESS";
+        }
+        if (order.isExpedited()) {
+            return "NEXT_DAY_COURIER";
+        }
+        return containsFragileItem(order) ? "CAREFUL_GROUND" : "STANDARD_POST";
     }
 
     public boolean containsFragileItem(Order order) {

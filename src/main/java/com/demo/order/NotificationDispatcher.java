@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Formats and records outbound order lifecycle notifications across channels.
+ * Formats and records outbound order lifecycle and carrier-tier notifications.
  */
 public class NotificationDispatcher {
 
@@ -14,6 +14,15 @@ public class NotificationDispatcher {
     public String dispatch(Order order, String status, double finalAmount) {
         String channel = selectChannel(order);
         String message = formatMessage(order, status, channel, finalAmount);
+        sentMessages.add(message);
+        return message;
+    }
+
+    public String dispatchCarrierNotice(Order order, String carrierTier) {
+        String channel = selectChannel(order);
+        String message = "[" + channel + "] Order " + order.getOrderId()
+                + " assigned carrier=" + carrierTier
+                + " destination=" + order.getCountryCode();
         sentMessages.add(message);
         return message;
     }
