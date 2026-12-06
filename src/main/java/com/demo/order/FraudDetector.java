@@ -3,8 +3,8 @@ package com.demo.order;
 import java.util.Set;
 
 /**
- * Evaluates transactional fraud risk score using order value, volume,
- * and cross-border geographic mismatch rules.
+ * Evaluates transactional fraud risk score across amount, geographic mismatch,
+ * payment channel, and account age signals.
  */
 public class FraudDetector {
 
@@ -35,6 +35,18 @@ public class FraudDetector {
         }
         if (shipping != null && ELEVATED_RISK_COUNTRIES.contains(shipping.toUpperCase())) {
             score += 22;
+        }
+        String payment = order.getPaymentMethod() == null ? "UNKNOWN" : order.getPaymentMethod().toUpperCase();
+        switch (payment) {
+            case "CRYPTO", "PREPAID_CARD" -> score += 25;
+            case "WIRE_TRANSFER" -> score += 14;
+            case "VIRTUAL_WALLET" -> score += 8;
+            default -> score += 0;
+        }
+        if (order.getAccountAgeDays() < 7 && (order.isExpedited() || subtotal >= 500.0)) {
+            score += 20;
+        } else if (order.getAccountAgeDays() < 30 && order.isExpedited()) {
+            score += 10;
         }
         return Math.min(100, score);
     }
