@@ -1,7 +1,8 @@
 package com.demo.order;
 
 /**
- * Calculates shipping charges with carrier selection and peak-season surcharge rules.
+ * Calculates shipping charges with carrier selection, peak-season surcharges,
+ * and high-value parcel insurance coverage.
  */
 public class ShippingCalculator {
 
@@ -10,6 +11,8 @@ public class ShippingCalculator {
     private static final double PER_UNIT_HANDLING = 1.25;
     private static final double FRAGILE_SURCHARGE = 6.50;
     private static final double PEAK_SEASON_SURCHARGE = 4.00;
+    private static final double INSURANCE_THRESHOLD = 800.0;
+    private static final double INSURANCE_RATE = 0.015;
     private boolean peakSeasonActive;
 
     public void setPeakSeasonActive(boolean peakSeasonActive) {
@@ -32,6 +35,9 @@ public class ShippingCalculator {
         if (peakSeasonActive && order.totalUnits() >= 5) {
             fee += PEAK_SEASON_SURCHARGE;
         }
+        if (netSubtotal >= INSURANCE_THRESHOLD) {
+            fee += netSubtotal * INSURANCE_RATE;
+        }
         return roundCurrency(fee);
     }
 
@@ -43,6 +49,10 @@ public class ShippingCalculator {
             return "NEXT_DAY_COURIER";
         }
         return containsFragileItem(order) ? "CAREFUL_GROUND" : "STANDARD_POST";
+    }
+
+    public boolean requiresParcelInsurance(Order order) {
+        return order.subtotal() >= INSURANCE_THRESHOLD || containsFragileItem(order);
     }
 
     public boolean containsFragileItem(Order order) {
